@@ -6,6 +6,7 @@ import { id as idLocale } from "date-fns/locale";
 import { X, CalendarDays, MapPin, Square, Camera, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HolidayInfo } from "@/lib/utils";
+import BookingShare from "./BookingShare";
 
 interface Booking {
   id: string;
@@ -33,6 +34,7 @@ interface DayDetailModalProps {
   holidayInfo: HolidayInfo | null;
   isWeekend: boolean;
   bookings?: Booking[];
+  shareText?: string;
   orders?: AcrylicOrder[];
   wccBookings?: Booking[];
   acrylicOrders?: AcrylicOrder[];
@@ -48,6 +50,7 @@ export default function DayDetailModal({
   holidayInfo,
   isWeekend,
   bookings = [],
+  shareText,
   orders = [],
   wccBookings = [],
   acrylicOrders = [],
@@ -145,6 +148,7 @@ export default function DayDetailModal({
 
           {/* Event list */}
           <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
+            {shareText && <BookingShare label="Bagikan rekap harian" text={shareText} />}
             {totalEvents === 0 ? (
               <div className="px-5 py-8 text-center">
                 <CalendarDays size={28} className="mx-auto text-stone-200 mb-2" />

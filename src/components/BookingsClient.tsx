@@ -11,6 +11,7 @@ import type { BookingWithRelations, ViewMode, FilterStatus } from "@/types";
 import BookingModal from "./BookingModal";
 import EditBookingModal from "./EditBookingModal";
 import BookingDetailPanel from "./BookingDetailPanel";
+import BookingShare, { formatBookingShare } from "./BookingShare";
 import ResponsiveConfirm from "./ui/ResponsiveConfirm";
 import DayDetailModal from "./DayDetailModal";
 import {
@@ -155,6 +156,8 @@ export default function BookingsClient({ initialBookings }: Props) {
     { value: "COMPLETED", label: "Selesai" },
   ];
 
+  const dayBookings = selectedDay ? getBookingsForDay(selectedDay) : [];
+
   return (
     <div className="space-y-5 animate-fade-in">
       {/* Header */}
@@ -241,6 +244,7 @@ export default function BookingsClient({ initialBookings }: Props) {
           ) : (
             <CalendarView
               days={calendarDays}
+              bookings={filtered}
               calendarDate={calendarDate}
               onPrev={() => setCalendarDate(subMonths(calendarDate, 1))}
               onNext={() => setCalendarDate(addMonths(calendarDate, 1))}
@@ -302,7 +306,11 @@ export default function BookingsClient({ initialBookings }: Props) {
           date={selectedDay}
           holidayInfo={getHolidayInfo(selectedDay)}
           isWeekend={isWeekend(selectedDay)}
-          bookings={getBookingsForDay(selectedDay)}
+          bookings={dayBookings}
+          shareText={dayBookings.length > 0 ? [
+            `Jadwal WCC — ${format(selectedDay, "EEEE, d MMMM yyyy", { locale: idLocale })}`,
+            ...dayBookings.map((booking) => formatBookingShare(booking, [format(selectedDay, "yyyy-MM-dd")])),
+          ].join("\n\n") : undefined}
           type="wcc"
           onClose={() => setSelectedDay(null)}
           onSelectBooking={(b) => { setSelectedBooking(b); setSelectedDay(null); }}
@@ -510,10 +518,11 @@ function ListView({
 
 /* ─── Calendar View ──────────────────────────────────────────────────────────── */
 function CalendarView({
-  days, calendarDate, onPrev, onNext, onToday,
+  days, bookings, calendarDate, onPrev, onNext, onToday,
   getBookingsForDay, onSelectBooking, onSelectDay, selectedId,
 }: {
   days: Date[];
+  bookings: BookingWithRelations[];
   calendarDate: Date;
   onPrev: () => void;
   onNext: () => void;
@@ -524,12 +533,20 @@ function CalendarView({
   selectedId?: string;
 }) {
   const dayLabels = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+  const monthKey = format(calendarDate, "yyyy-MM");
+  const monthLabel = format(calendarDate, "MMMM yyyy", { locale: idLocale });
+  const monthBookings = bookings
+    .flatMap((booking) => {
+      const dates = getBookingDateKeys(booking).filter((date) => date.startsWith(`${monthKey}-`));
+      return dates.length ? [{ booking, dates }] : [];
+    })
+    .sort((a, b) => a.dates[0].localeCompare(b.dates[0]));
 
   return (
     <div className="card overflow-hidden">
       <div className="flex flex-row items-center justify-between px-3 sm:px-5 py-3 sm:py-4 border-b border-stone-100 gap-2">
         <h2 className="font-bold text-stone-900 text-sm shrink-0">
-          {format(calendarDate, "MMMM yyyy", { locale: idLocale })}
+          {monthLabel}
         </h2>
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button onClick={onToday} className="btn btn-secondary text-xs py-1.5 px-2 sm:px-3">Hari ini</button>
@@ -541,6 +558,16 @@ function CalendarView({
           </button>
         </div>
       </div>
+
+      {monthBookings.length > 0 && (
+        <BookingShare
+          key={monthKey}
+          label={`Bagikan rekap ${monthLabel}`}
+          text={[`Jadwal WCC — ${monthLabel}`, ...monthBookings.map(({ booking, dates }) =>
+            formatBookingShare(booking, dates)
+          )].join("\n\n")}
+        />
+      )}
 
       <div className="grid grid-cols-7 bg-stone-50 border-b border-stone-100">
         {dayLabels.map((d) => (

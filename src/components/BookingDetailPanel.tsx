@@ -8,6 +8,7 @@ import {
 import { cn, formatDate, formatBookingDates, getStatusColor, getStatusLabel, getPaymentStatus, getDaysUntil } from "@/lib/utils";
 import { FormattedNumberInput } from "./ui/FormattedNumberInput";
 import ReceiptModal from "./ui/ReceiptModal";
+import BookingShare, { formatBookingShare } from "./BookingShare";
 import type { BookingWithRelations, Payment } from "@/types";
 import toast from "react-hot-toast";
 
@@ -162,6 +163,12 @@ export default function BookingDetailPanel({ booking, onClose, onPatch }: Props)
           ))}
         </div>
       </div>
+
+      <BookingShare
+        key={booking.id}
+        label="Bagikan detail acara"
+        text={`Jadwal WCC\n\n${formatBookingShare(booking)}`}
+      />
 
       {/* Tabs */}
       <div className="flex border-b border-stone-100 shrink-0">
