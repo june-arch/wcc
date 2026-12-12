@@ -2,6 +2,7 @@ export type GalleryItem = {
   kind: "video" | "image";
   source: string | null;
   poster: string | null;
+  unavailableReason?: "licensed-audio" | "restricted";
 };
 
 export type GalleryPost = {

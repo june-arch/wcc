@@ -25,7 +25,10 @@ function Media({ item, title }: { item: GalleryItem; title: string }) {
       {item.poster && <img className={styles.mediaImage} src={item.poster} alt={title} />}
       <div role="status" className={styles.mediaStatus}>
         {failed ? <>Media gagal dimuat. <button onClick={() => setFailed(false)}>Coba lagi</button></>
-          : item.kind === "video" ? "Pratinjau saja. Video ini belum tersedia untuk diputar di situs." : "Foto ini belum tersedia."}
+          : item.kind === "video" && item.unavailableReason === "licensed-audio"
+            ? "Pratinjau saja. Instagram membatasi URL video ini karena memakai audio berlisensi."
+            : item.kind === "video" ? "Pratinjau saja. Instagram tidak menyediakan URL video ini melalui API."
+              : "Foto ini belum tersedia."}
       </div>
     </>;
   }

@@ -9,6 +9,7 @@ type Asset = {
   media_type: "IMAGE" | "VIDEO" | "CAROUSEL_ALBUM";
   media_url?: string;
   thumbnail_url?: string;
+  media_audio_type?: "MUSIC" | "ORIGINAL_SOUND";
 };
 type Page<T> = { data: T[]; paging?: { next?: string; cursors?: { after?: string } } };
 type Post = Asset & {
@@ -17,7 +18,7 @@ type Post = Asset & {
   timestamp: string;
   children?: Page<Asset>;
 };
-const assetFields = "id,media_type,media_url,thumbnail_url";
+const assetFields = "id,media_type,media_url,thumbnail_url,media_audio_type";
 const postFields = `${assetFields},permalink,caption,timestamp,children.limit(100){${assetFields}}`;
 
 function graph() {
@@ -95,7 +96,14 @@ export async function getGallery(): Promise<GalleryPost[]> {
       const source = asset.media_url ? `${endpoint}?item=${index}&stream=1`
         : kind === "video" && files.has(file) ? `/reels/${file}` : null;
       const poster = album && preview(asset) ? `${endpoint}?item=${index}&cover=1` : cover;
-      return { kind, source, poster };
+      return {
+        kind,
+        source,
+        poster,
+        unavailableReason: kind === "video" && !source
+          ? asset.media_audio_type === "MUSIC" ? "licensed-audio" as const : "restricted" as const
+          : undefined,
+      };
     });
     return { code, title: title || "Postingan " + code, caption, timestamp, album, cover, items };
   });
