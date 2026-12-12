@@ -7,7 +7,7 @@ import ResponsiveModal from "./ui/ResponsiveModal";
 import ReceiptModal from "./ui/ReceiptModal";
 import { FormattedNumberInput } from "./ui/FormattedNumberInput";
 import MultiDateCalendar from "./MultiDateCalendar";
-import type { BookingWithRelations, PricePackage, AddOn, Payment } from "@/types";
+import type { BookingWithRelations, PricePackage, AddOn, Payment, BookingAddOnSelection } from "@/types";
 import toast from "react-hot-toast";
 
 const EVENT_TYPES = ["PENGAJIAN", "AKAD_MALAM", "AKAD_SIANG", "RESEPSI", "TAMAT_KAJI", "LAINNYA"];
@@ -31,7 +31,9 @@ export default function BookingModal({ onClose, onSuccess }: Props) {
   const [pricePackages, setPricePackages] = useState<PricePackage[]>([]);
   const [addOns, setAddOns] = useState<AddOn[]>([]);
   const [selectedPackage, setSelectedPackage] = useState<PricePackage | null>(null);
-  const [selectedAddOns, setSelectedAddOns] = useState<AddOn[]>([]);
+  const [selectedAddOns, setSelectedAddOns] = useState<BookingAddOnSelection[]>([]);
+  const [customAddOnName, setCustomAddOnName] = useState("");
+  const [customAddOnPrice, setCustomAddOnPrice] = useState(0);
   const [showPackageSelector, setShowPackageSelector] = useState(false);
   const [showAddOnSelector, setShowAddOnSelector] = useState(false);
   const [receipt, setReceipt] = useState<Payment | null>(null);
@@ -87,8 +89,18 @@ export default function BookingModal({ onClose, onSuccess }: Props) {
       if (exists) {
         return prev.filter((a) => a.id !== addon.id);
       }
-      return [...prev, addon];
+      return [...prev, { id: addon.id, addOnId: addon.id, name: addon.name, price: addon.price }];
     });
+  };
+
+  const addCustomAddOn = () => {
+    const name = customAddOnName.trim();
+    if (!name || customAddOnPrice < 0) return;
+    setSelectedAddOns((prev) => [...prev, {
+      id: `custom-${crypto.randomUUID()}`, addOnId: null, name, price: customAddOnPrice, isCustom: true,
+    }]);
+    setCustomAddOnName("");
+    setCustomAddOnPrice(0);
   };
 
   const toggleEventType = (et: string) => {
@@ -124,7 +136,9 @@ export default function BookingModal({ onClose, onSuccess }: Props) {
           status: form.status,
           isConfirmed: form.isConfirmed,
           pricePackageId: selectedPackage?.id || null,
-          addOns: selectedAddOns.map((a) => ({ addOnId: a.id, price: a.price })),
+          addOns: selectedAddOns.map((a) => a.isCustom
+            ? ({ customName: a.name, price: a.price })
+            : ({ addOnId: a.addOnId, price: a.price })),
           initialPayment: parseInt(form.initialPayment) || 0,
         }),
       });
@@ -356,18 +370,16 @@ export default function BookingModal({ onClose, onSuccess }: Props) {
           )}
           
           {/* Add Add-ons Button */}
-          {addOns.length > 0 && (
-            <button
+          <button
               type="button"
               onClick={() => setShowAddOnSelector(true)}
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-stone-200 hover:border-orange-300 hover:bg-orange-50 transition-all text-left"
             >
               <Sparkles size={16} className="text-orange-500" />
               <span className="text-sm text-stone-600">
-                {selectedAddOns.length > 0 ? `${selectedAddOns.length} add-on dipilih` : "Tambah add-ons..."}
+                {selectedAddOns.length > 0 ? `${selectedAddOns.length} add-on dipilih` : "Pilih add-on..."}
               </span>
-            </button>
-          )}
+          </button>
 
           {/* Total Price Breakdown */}
           <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
@@ -496,6 +508,14 @@ export default function BookingModal({ onClose, onSuccess }: Props) {
         subtitle="Tambahan layanan untuk booking"
       >
         <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+          <div className="rounded-xl border border-dashed border-orange-300 bg-orange-50/60 p-3 space-y-2">
+            <p className="text-sm font-semibold text-stone-700">Custom add-on</p>
+            <input aria-label="Nama custom add-on" className="input-base w-full" maxLength={120} placeholder="Nama tambahan" value={customAddOnName} onChange={(e) => setCustomAddOnName(e.target.value)} />
+            <div className="flex gap-2">
+              <FormattedNumberInput value={customAddOnPrice} onChange={setCustomAddOnPrice} placeholder="Harga" min={0} className="flex-1" />
+              <button type="button" onClick={addCustomAddOn} disabled={!customAddOnName.trim()} className="btn btn-primary shrink-0"><Plus size={15} /> Tambah</button>
+            </div>
+          </div>
           {addOns.map((addon) => {
             const isSelected = selectedAddOns.some((a) => a.id === addon.id);
             return (
@@ -560,6 +580,12 @@ export default function BookingModal({ onClose, onSuccess }: Props) {
       eventDates={form.dates}
       totalAmount={totalPrice}
       totalPaid={bookingDraftRef.current?.payments?.reduce((s, p) => s + p.amount, 0) ?? receipt?.amount ?? 0}
+      billingItems={[
+        { name: selectedPackage?.name || "Paket booking", amount: basePrice },
+        ...selectedAddOns.map((item) => ({ name: item.name, amount: item.price })),
+        ...(transport > 0 ? [{ name: "Transport", amount: transport }] : []),
+        ...(discount > 0 ? [{ name: "Diskon", amount: -discount }] : []),
+      ]}
       paidAt={receipt?.paidAt ?? new Date()}
       receiver="Riska Yulanda Saputri"
     />

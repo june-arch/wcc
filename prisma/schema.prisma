@@ -182,8 +182,9 @@ model BookingAddOn {
   id            String    @id @default(cuid())
   bookingId     String
   booking       Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  addOnId       String
-  addOn         AddOn     @relation(fields: [addOnId], references: [id], onDelete: Cascade)
+  addOnId       String?
+  addOn         AddOn?    @relation(fields: [addOnId], references: [id], onDelete: Cascade)
+  customName    String?
   price         Int       // snapshot price at time of booking
   createdAt     DateTime  @default(now())
 

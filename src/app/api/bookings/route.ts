@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { generateReceiptNumber } from "@/lib/receipt";
+import { parseBookingAddOns } from "@/lib/booking-addons";
 
 function parseDatesInput(raw: unknown): string[] | null {
   if (!Array.isArray(raw)) return null;
@@ -80,6 +81,8 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const { addOns, eventTypeIds, initialPayment, dates, ...bookingData } = body;
+    const bookingAddOns = addOns === undefined ? [] : parseBookingAddOns(addOns);
+    if (!bookingAddOns) return NextResponse.json({ error: "Add-on tidak valid" }, { status: 400 });
 
     // ── Derive startDate/endDate dari dates[] (multi-tanggal) atau fallback legacy ──
     let derivedStart: Date | null = null;
@@ -169,12 +172,9 @@ export async function POST(req: NextRequest) {
           },
         }),
         // Create add-ons if provided
-        ...(addOns && addOns.length > 0 && {
+        ...(bookingAddOns.length > 0 && {
           bookingAddOns: {
-            create: addOns.map((a: { addOnId: string; price: number }) => ({
-              addOnId: a.addOnId,
-              price: a.price,
-            })),
+            create: bookingAddOns,
           },
         }),
         // Create initial payment if provided

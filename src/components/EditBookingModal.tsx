@@ -6,7 +6,7 @@ import { cn, formatDateList, getBookingDateKeys, expandDateRangeToKeys } from "@
 import ResponsiveModal from "./ui/ResponsiveModal";
 import { FormattedNumberInput } from "./ui/FormattedNumberInput";
 import MultiDateCalendar from "./MultiDateCalendar";
-import type { BookingWithRelations, PricePackage, AddOn } from "@/types";
+import type { BookingWithRelations, PricePackage, AddOn, BookingAddOnSelection } from "@/types";
 import toast from "react-hot-toast";
 
 interface Props {
@@ -37,7 +37,6 @@ export default function EditBookingModal({ booking, onClose, onSuccess }: Props)
   // Calculate base package price
   const transportCost = booking.transport || 0;
   const discountCost = booking.discount || 0;
-  const addOnsCost = booking.bookingAddOns?.reduce((sum, ba) => sum + ba.price, 0) || 0;
   const basePackagePrice = (booking.pricePackage?.price || 0);
   
   // Calculate total paid from payments
@@ -71,7 +70,17 @@ export default function EditBookingModal({ booking, onClose, onSuccess }: Props)
   const [showPackageSelector, setShowPackageSelector] = useState(false);
   const [showAddOnSelector, setShowAddOnSelector] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState<PricePackage | null>(null);
-  const [selectedAddOns, setSelectedAddOns] = useState<AddOn[]>([]);
+  const [selectedAddOns, setSelectedAddOns] = useState<BookingAddOnSelection[]>(() =>
+    (booking.bookingAddOns || []).map((ba) => ({
+      id: ba.addOnId ?? `custom-${ba.id}`,
+      addOnId: ba.addOnId,
+      name: ba.customName || ba.addOn?.name || "Add-on",
+      price: ba.price,
+      isCustom: !ba.addOnId,
+    }))
+  );
+  const [customAddOnName, setCustomAddOnName] = useState("");
+  const [customAddOnPrice, setCustomAddOnPrice] = useState(0);
 
   // Calculate total price
   const basePrice = selectedPackage?.price || form.package;
@@ -269,11 +278,6 @@ export default function EditBookingModal({ booking, onClose, onSuccess }: Props)
       .then((data) => {
         const active = data.filter((a: AddOn) => a.isActive);
         setAddOns(active);
-        // Pre-select existing add-ons from booking
-        if (booking.bookingAddOns && booking.bookingAddOns.length > 0) {
-          const existing = booking.bookingAddOns.map((ba) => ba.addOn);
-          setSelectedAddOns(existing);
-        }
       })
       .catch(() => toast.error("Gagal memuat add-ons"));
   }, [booking.pricePackage, booking.bookingAddOns]);
@@ -305,8 +309,18 @@ export default function EditBookingModal({ booking, onClose, onSuccess }: Props)
       if (exists) {
         return prev.filter((a) => a.id !== addon.id);
       }
-      return [...prev, addon];
+      return [...prev, { id: addon.id, addOnId: addon.id, name: addon.name, price: addon.price }];
     });
+  };
+
+  const addCustomAddOn = () => {
+    const name = customAddOnName.trim();
+    if (!name || customAddOnPrice < 0) return;
+    setSelectedAddOns((prev) => [...prev, {
+      id: `custom-${crypto.randomUUID()}`, addOnId: null, name, price: customAddOnPrice, isCustom: true,
+    }]);
+    setCustomAddOnName("");
+    setCustomAddOnPrice(0);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -343,7 +357,9 @@ export default function EditBookingModal({ booking, onClose, onSuccess }: Props)
           transport: Number(form.transport),
           discount: form.discount || 0,
           pricePackageId: selectedPackage?.id || null,
-          addOns: selectedAddOns.map((a) => ({ addOnId: a.id, price: a.price })),
+          addOns: selectedAddOns.map((a) => a.isCustom
+            ? ({ customName: a.name, price: a.price })
+            : ({ addOnId: a.addOnId, price: a.price })),
         }),
       });
       if (!res.ok) throw new Error();
@@ -542,18 +558,16 @@ export default function EditBookingModal({ booking, onClose, onSuccess }: Props)
           )}
           
           {/* Add Add-ons Button */}
-          {addOns.length > 0 && (
-            <button
+          <button
               type="button"
               onClick={() => setShowAddOnSelector(true)}
               className="w-full flex items-center gap-2 px-3 py-2 rounded-lg border border-stone-200 hover:border-orange-300 hover:bg-orange-50 transition-all text-left"
             >
               <Sparkles size={16} className="text-orange-500" />
               <span className="text-sm text-stone-600">
-                {selectedAddOns.length > 0 ? `${selectedAddOns.length} add-on dipilih` : "Tambah add-ons..."}
+                {selectedAddOns.length > 0 ? `${selectedAddOns.length} add-on dipilih` : "Pilih add-on..."}
               </span>
-            </button>
-          )}
+          </button>
 
           {/* Total Price Breakdown */}
           <div className="p-3 rounded-lg bg-stone-50 border border-stone-200 space-y-1">
@@ -799,6 +813,14 @@ export default function EditBookingModal({ booking, onClose, onSuccess }: Props)
           subtitle="Tambahan layanan untuk booking"
         >
           <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+            <div className="rounded-xl border border-dashed border-orange-300 bg-orange-50/60 p-3 space-y-2">
+              <p className="text-sm font-semibold text-stone-700">Custom add-on</p>
+            <input aria-label="Nama custom add-on" className="input-base w-full" maxLength={120} placeholder="Nama tambahan" value={customAddOnName} onChange={(e) => setCustomAddOnName(e.target.value)} />
+              <div className="flex gap-2">
+                <FormattedNumberInput value={customAddOnPrice} onChange={setCustomAddOnPrice} placeholder="Harga" min={0} className="flex-1" />
+                <button type="button" onClick={addCustomAddOn} disabled={!customAddOnName.trim()} className="btn btn-primary shrink-0"><Plus size={15} /> Tambah</button>
+              </div>
+            </div>
             {addOns.map((addon) => {
               const isSelected = selectedAddOns.some((a) => a.id === addon.id);
               return (

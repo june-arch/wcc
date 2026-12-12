@@ -207,11 +207,18 @@ export default function BookingDetailPanel({ booking, onClose, onPatch }: Props)
             )}
 
             <InfoRow icon={CreditCard} label="Paket">
-              <div>
+              <div className="space-y-1">
                 <p className="text-sm font-bold text-stone-900">Rp {totalPrice.toLocaleString("id-ID")}</p>
                 {booking.pricePackage && (
                   <p className="text-xs text-stone-500">{booking.pricePackage.name}</p>
                 )}
+                {booking.bookingAddOns?.map((item) => (
+                  <p key={item.id} className="text-xs text-stone-500">
+                    {item.customName || item.addOn?.name || "Add-on"} · Rp {item.price.toLocaleString("id-ID")}
+                  </p>
+                ))}
+                {transport > 0 && <p className="text-xs text-stone-500">Transport · Rp {transport.toLocaleString("id-ID")}</p>}
+                {discount > 0 && <p className="text-xs text-emerald-600">Diskon · −Rp {discount.toLocaleString("id-ID")}</p>}
                 <div className="progress-bar mt-1.5">
                   <div className="progress-fill" style={{ width: `${progress}%` }} />
                 </div>
@@ -267,12 +274,12 @@ export default function BookingDetailPanel({ booking, onClose, onPatch }: Props)
                   <span className="text-stone-400 text-xs">Rp {packagePrice.toLocaleString("id-ID")}</span>
                 </div>
               )}
-              {addOnsTotal > 0 && (
-                <div className="flex justify-between text-sm">
-                  <span className="text-stone-400 text-xs">Add-ons</span>
-                  <span className="text-stone-400 text-xs">+Rp {addOnsTotal.toLocaleString("id-ID")}</span>
+              {booking.bookingAddOns?.map((item) => (
+                <div key={item.id} className="flex justify-between text-sm">
+                  <span className="text-stone-400 text-xs">{item.customName || item.addOn?.name || "Add-on"}</span>
+                  <span className="text-stone-400 text-xs">+Rp {item.price.toLocaleString("id-ID")}</span>
                 </div>
-              )}
+              ))}
               {transport > 0 && (
                 <div className="flex justify-between text-sm">
                   <span className="text-stone-400 text-xs">Transport</span>
@@ -407,6 +414,15 @@ export default function BookingDetailPanel({ booking, onClose, onPatch }: Props)
           eventDates={keys.length ? keys : undefined}
           totalAmount={totalPrice}
           totalPaid={totalPaid}
+          billingItems={[
+            { name: booking.pricePackage?.name || "Paket booking", amount: packagePrice },
+            ...(booking.bookingAddOns || []).map((item) => ({
+              name: item.customName || item.addOn?.name || "Add-on",
+              amount: item.price,
+            })),
+            ...(transport > 0 ? [{ name: "Transport", amount: transport }] : []),
+            ...(discount > 0 ? [{ name: "Diskon", amount: -discount }] : []),
+          ]}
           paidAt={receipt?.paidAt ?? new Date()}
           receiver="Riska Yulanda Saputri"
         />

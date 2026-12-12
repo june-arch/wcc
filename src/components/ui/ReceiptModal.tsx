@@ -22,6 +22,7 @@ interface ReceiptModalProps {
   eventDates?: string[] | null; // multi-tanggal YYYY-MM-DD (prioritas tampil koma)
   totalAmount?: number; // total harga booking
   totalPaid?: number; // total sudah dibayar (untuk hitung sisa)
+  billingItems?: { name: string; amount: number }[];
   paidAt: Date | string;
   payer?: string; // nama yang bayar (default clientName)
   receiver?: string; // nama penerima (dari createdBy / "WCC Oranye Capture")
@@ -40,6 +41,7 @@ export default function ReceiptModal({
   eventDates,
   totalAmount,
   totalPaid,
+  billingItems,
   paidAt,
   payer = clientName,
   receiver,
@@ -286,6 +288,23 @@ export default function ReceiptModal({
                   <span className="text-stone-400 w-32 shrink-0">Untuk</span>
                   <span className="font-semibold">{purpose}</span>
                 </p>
+                {billingItems && billingItems.length > 0 && (
+                  <div className="border-t border-dashed border-stone-200 pt-2 mt-2">
+                    <p className="text-xs font-bold uppercase tracking-wide text-stone-500 mb-1">Rincian tagihan</p>
+                    {billingItems.map((item, index) => (
+                      <div key={`${item.name}-${index}`} className="flex justify-between gap-3 text-xs py-0.5">
+                        <span className="break-words">{item.name}</span>
+                        <span className="shrink-0">{item.amount < 0 ? "-" : ""}Rp {Math.abs(item.amount).toLocaleString("id-ID")}</span>
+                      </div>
+                    ))}
+                    {typeof totalAmount === "number" && (
+                      <div className="flex justify-between gap-3 text-xs font-bold border-t border-stone-200 mt-1 pt-1">
+                        <span>Total tagihan</span>
+                        <span>Rp {totalAmount.toLocaleString("id-ID")}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
                 {workOrders && workOrders.length > 0 && (
                   <div className="flex gap-2">
                     <span className="text-stone-400 w-32 shrink-0">Orderan</span>

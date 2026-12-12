@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
+import { parseBookingAddOns } from "@/lib/booking-addons";
 
 function parseDatesInput(raw: unknown): string[] | null {
   if (!Array.isArray(raw)) return null;
@@ -58,6 +59,10 @@ export async function PATCH(
     const { id } = await params;
     const body = await req.json();
     const { addOns, eventTypeIds, dates, ...bookingData } = body;
+    const bookingAddOns = addOns === undefined ? undefined : parseBookingAddOns(addOns);
+    if (addOns !== undefined && !bookingAddOns) {
+      return NextResponse.json({ error: "Add-on tidak valid" }, { status: 400 });
+    }
 
     const updateData: Record<string, unknown> = {};
 
@@ -144,19 +149,18 @@ export async function PATCH(
     }
 
     // Handle add-ons update if provided
-    if (addOns !== undefined) {
+    if (bookingAddOns !== undefined) {
       // Delete existing add-ons
       await prisma.bookingAddOn.deleteMany({
         where: { bookingId: id },
       });
 
       // Create new add-ons
-      if (addOns.length > 0) {
+      if (bookingAddOns.length > 0) {
         await prisma.bookingAddOn.createMany({
-          data: addOns.map((a: { addOnId: string; price: number }) => ({
+          data: bookingAddOns.map((a) => ({
             bookingId: id,
-            addOnId: a.addOnId,
-            price: a.price,
+            ...a,
           })),
         });
       }

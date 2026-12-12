@@ -93,9 +93,18 @@ export type AddOn = {
 export type BookingAddOn = {
   id: string;
   bookingId: string;
-  addOnId: string;
+  addOnId: string | null;
+  customName?: string | null;
   price: number;
-  addOn: AddOn;
+  addOn: AddOn | null;
+};
+
+export type BookingAddOnSelection = {
+  id: string;
+  name: string;
+  price: number;
+  addOnId: string | null;
+  isCustom?: boolean;
 };
 
 // ─── Acrylic types ───────────────────────────────────────────────────────────
