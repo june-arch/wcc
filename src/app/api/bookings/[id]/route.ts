@@ -60,7 +60,7 @@ export async function PATCH(
     const body = await req.json();
     const { addOns, eventTypeIds, dates, ...bookingData } = body;
     const bookingAddOns = addOns === undefined ? undefined : parseBookingAddOns(addOns);
-    if (addOns !== undefined && !bookingAddOns) {
+    if (bookingAddOns === null) {
       return NextResponse.json({ error: "Add-on tidak valid" }, { status: 400 });
     }
 

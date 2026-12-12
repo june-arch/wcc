@@ -547,7 +547,7 @@ export default function EditBookingModal({ booking, onClose, onSuccess }: Props)
                   {addon.price > 0 && ` (+${addon.price.toLocaleString("id-ID")})`}
                   <button
                     type="button"
-                    onClick={() => toggleAddOn(addon)}
+                    onClick={() => setSelectedAddOns((items) => items.filter((item) => item.id !== addon.id))}
                     className="hover:text-orange-900"
                   >
                     <Minus size={12} />
