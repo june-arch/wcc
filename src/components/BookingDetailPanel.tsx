@@ -416,15 +416,10 @@ export default function BookingDetailPanel({ booking, onClose, onPatch }: Props)
           eventDates={keys.length ? keys : undefined}
           totalAmount={totalPrice}
           totalPaid={totalPaid}
-          billingItems={[
-            { name: booking.pricePackage?.name || "Paket booking", amount: packagePrice },
-            ...(booking.bookingAddOns || []).map((item) => ({
+          addOns={(booking.bookingAddOns || []).map((item) => ({
               name: item.customName || item.addOn?.name || "Add-on",
               amount: item.price,
-            })),
-            ...(transport > 0 ? [{ name: "Transport", amount: transport }] : []),
-            ...(discount > 0 ? [{ name: "Diskon", amount: -discount }] : []),
-          ]}
+            }))}
           paidAt={receipt?.paidAt ?? new Date()}
           receiver="Riska Yulanda Saputri"
         />

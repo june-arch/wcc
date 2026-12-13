@@ -580,12 +580,7 @@ export default function BookingModal({ onClose, onSuccess }: Props) {
       eventDates={form.dates}
       totalAmount={totalPrice}
       totalPaid={bookingDraftRef.current?.payments?.reduce((s, p) => s + p.amount, 0) ?? receipt?.amount ?? 0}
-      billingItems={[
-        { name: selectedPackage?.name || "Paket booking", amount: basePrice },
-        ...selectedAddOns.map((item) => ({ name: item.name, amount: item.price })),
-        ...(transport > 0 ? [{ name: "Transport", amount: transport }] : []),
-        ...(discount > 0 ? [{ name: "Diskon", amount: -discount }] : []),
-      ]}
+      addOns={selectedAddOns.map((item) => ({ name: item.name, amount: item.price }))}
       paidAt={receipt?.paidAt ?? new Date()}
       receiver="Riska Yulanda Saputri"
     />
