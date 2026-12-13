@@ -146,12 +146,14 @@ export default function BookingDetailPanel({ booking, onClose, onPatch }: Props)
           </div>
           <div className="flex items-center gap-1">
             {/* Edit button */}
-            <button 
+            <button
+              type="button"
               onClick={() => window.dispatchEvent(new CustomEvent('edit-booking', { detail: booking }))}
-              className="btn btn-ghost w-8 h-8 p-0 justify-center text-stone-400 hover:text-orange-600"
-              title="Edit booking"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3 text-sm font-semibold text-orange-700 hover:bg-orange-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
+              aria-label="Edit booking"
             >
-              <Pencil size={14} />
+              <Pencil size={16} aria-hidden="true" />
+              Edit
             </button>
           </div>
         </div>
